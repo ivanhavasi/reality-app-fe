@@ -22,7 +22,7 @@ export interface StatisticsQueryParams {
   district?: string;
   buildingType?: BuildingType;
   transactionType?: TransactionType;
-  subCategory?: string;
+  subCategories?: string[];
   sizeMin?: number;
   sizeMax?: number;
   period?: TimePeriod;

@@ -438,6 +438,39 @@ a {
   flex: 1;
 }
 
+/* Multi-select */
+
+.multi-select-toggle {
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.multi-select-menu {
+  --bs-dropdown-bg: var(--app-surface);
+  --bs-dropdown-border-color: var(--app-border);
+  --bs-dropdown-border-radius: var(--app-radius-sm);
+  width: 100%;
+  padding: 0.25rem;
+  box-shadow: var(--app-shadow-md);
+}
+
+.multi-select-option {
+  margin: 0;
+  padding: 0.4375rem 0.625rem 0.4375rem 2.125rem;
+  border-radius: 6px;
+}
+
+.multi-select-option:hover {
+  background: var(--app-surface-2);
+}
+
+.multi-select-option .form-check-label {
+  width: 100%;
+  cursor: pointer;
+}
+
 /* App shell */
 
 .app-sidebar {

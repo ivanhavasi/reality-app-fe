@@ -10,7 +10,7 @@ class StatisticsService {
     if (params.district) url.searchParams.append('district', params.district);
     if (params.buildingType) url.searchParams.append('buildingType', params.buildingType);
     if (params.transactionType) url.searchParams.append('transactionType', params.transactionType);
-    if (params.subCategory) url.searchParams.append('subCategory', params.subCategory);
+    params.subCategories?.forEach(subCategory => url.searchParams.append('subCategory', subCategory));
     if (params.sizeMin !== undefined) url.searchParams.append('sizeMin', params.sizeMin.toString());
     if (params.sizeMax !== undefined) url.searchParams.append('sizeMax', params.sizeMax.toString());
     if (params.period) url.searchParams.append('period', params.period);

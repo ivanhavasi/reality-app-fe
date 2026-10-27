@@ -57,12 +57,11 @@ const DecorativeMap = () => {
 const Login = () => {
   const { login } = useAuth();
 
+  // a code, not a token: the backend exchanges it for a refresh token so the session outlives Google's hour
   const googleLogin = useGoogleLogin({
+    flow: 'auth-code',
     scope: 'openid email profile',
-    onSuccess: async (tokenResponse) => {
-      const { access_token } = tokenResponse;
-      login(access_token);
-    },
+    onSuccess: ({ code }) => login(code),
     onError: () => {
       console.error('Login failed');
     },

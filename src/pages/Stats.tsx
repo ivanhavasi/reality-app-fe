@@ -20,7 +20,7 @@ import {
   TRANSACTION_TYPES,
 } from '../types/property';
 import { formatPricePerM2 } from '../utils/format';
-import { EmptyState, PageHeader, Segmented } from '../components/ui';
+import { EmptyState, MultiSelect, PageHeader, Segmented } from '../components/ui';
 
 const SUBTITLES: Record<BuildingType, string> = {
   APARTMENT: 'Asking prices and supply over time',
@@ -51,7 +51,7 @@ const Stats = () => {
   const [city, setCity] = useState<string>('');
   const [buildingType, setBuildingType] = useState<BuildingType>('APARTMENT');
   const [transactionType, setTransactionType] = useState<TransactionType>('SALE');
-  const [subCategory, setSubCategory] = useState<string>('');
+  const [subCategories, setSubCategories] = useState<string[]>([]);
   const [sizeMin, setSizeMin] = useState<number>(0);
   const [sizeMax, setSizeMax] = useState<number>(300);
   const [period, setPeriod] = useState<TimePeriod>('6M');
@@ -89,8 +89,8 @@ const Stats = () => {
       if (city) params.city = city;
       params.buildingType = buildingType;
       params.transactionType = transactionType;
-      const effectiveSubCategory = buildingType === 'LAND' ? ENABLED_LAND_SUB_TYPES[0] : subCategory;
-      if (effectiveSubCategory) params.subCategory = effectiveSubCategory;
+      const effectiveSubCategories = buildingType === 'LAND' ? [ENABLED_LAND_SUB_TYPES[0]] : subCategories;
+      if (effectiveSubCategories.length) params.subCategories = effectiveSubCategories;
       if (sizeMin > 0) params.sizeMin = sizeMin;
       if (sizeMax < maxSize) params.sizeMax = sizeMax;
 
@@ -116,7 +116,7 @@ const Stats = () => {
     if (newType === buildingType) return;
     setBuildingType(newType);
     setTransactionType(supportedTransaction(newType, transactionType));
-    setSubCategory('');
+    setSubCategories([]);
     setSizeMin(0);
     setSizeMax(getMaxSizeForType(newType));
   };
@@ -129,7 +129,7 @@ const Stats = () => {
     setCity('');
     setBuildingType('APARTMENT');
     setTransactionType('SALE');
-    setSubCategory('');
+    setSubCategories([]);
     setSizeMin(0);
     setSizeMax(getMaxSizeForType('APARTMENT'));
     setPeriod('6M');
@@ -280,13 +280,14 @@ const Stats = () => {
           </Col>
           {!isLand && (
             <Col sm={6} lg={3}>
-              <Form.Label htmlFor="stats-layout">{isHouse ? 'House type' : 'Layout'}</Form.Label>
-              <Form.Select id="stats-layout" value={subCategory} onChange={(e) => setSubCategory(e.target.value)}>
-                <option value="">{isHouse ? 'All house types' : 'All layouts'}</option>
-                {subCategoryOptions.map(sub => (
-                  <option key={sub.value} value={sub.value}>{sub.label}</option>
-                ))}
-              </Form.Select>
+              <Form.Label htmlFor="stats-layout">{isHouse ? 'House types' : 'Layouts'}</Form.Label>
+              <MultiSelect
+                id="stats-layout"
+                values={subCategories}
+                options={subCategoryOptions}
+                onChange={setSubCategories}
+                allLabel={isHouse ? 'All house types' : 'All layouts'}
+              />
             </Col>
           )}
           <Col sm={6} lg={3}>

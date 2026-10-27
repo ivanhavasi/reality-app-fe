@@ -1,13 +1,15 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback, useRef } from 'react';
 import { tokenService } from '../services/TokenService';
-import { getUserInfo, setTokenExpirationCallback } from '../services/api';
+import { endSession, getUserInfo, refreshAccessToken, setTokenExpirationCallback, startSession } from '../services/api';
 import { useUser } from './UserContext';
+
+const REFRESH_MARGIN_MS = 5 * 60 * 1000;
 
 interface AuthContextType {
   token: string | null;
   isAuthenticated: boolean;
   isInitializing: boolean;
-  login: (accessToken: string) => void;
+  login: (code: string) => void;
   logout: () => void;
 }
 
@@ -26,6 +28,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   const logout = useCallback(() => {
     console.log('Logging out user');
+    endSession();
     tokenService.removeToken();
     setToken(null);
     setUser(null);
@@ -74,18 +77,32 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     });
   }, [logout]);
 
-  const login = useCallback(async (accessToken: string) => {
-    tokenService.setToken(accessToken);
-    setToken(accessToken);
-    setIsAuthenticated(true);
+  // a sleeping tab misses the timer; its next request gets a 401 and refreshes then
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    let timer: ReturnType<typeof setTimeout>;
+    let cancelled = false;
+    const schedule = () => {
+      const delay = Math.max(0, tokenService.getExpiresAt() - Date.now() - REFRESH_MARGIN_MS);
+      timer = setTimeout(async () => {
+        if (await refreshAccessToken() && !cancelled) schedule();
+      }, delay);
+    };
+    schedule();
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [isAuthenticated]);
 
-    // Fetch user info and store the ID
+  const login = useCallback(async (code: string) => {
     try {
-      const userInfo = await getUserInfo();
-      setUser(userInfo);
+      await startSession(code);
+      setToken(tokenService.getToken());
+      setIsAuthenticated(true);
+      setUser(await getUserInfo());
     } catch (error) {
-      console.error('Failed to fetch user info after login:', error);
-      // If we can't fetch user info with the new token, it might be invalid
+      console.error('Failed to sign in:', error);
       logout();
     }
   }, [setUser, logout]);

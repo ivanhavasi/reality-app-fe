@@ -23,9 +23,54 @@ export const getAuthHeaders = () => {
   };
 };
 
+interface Session {
+  accessToken: string;
+  expiresIn: number;
+}
+
+const storeSession = ({ accessToken, expiresIn }: Session) => tokenService.setToken(accessToken, expiresIn);
+
+// exchanges the Google sign-in code; the backend keeps the refresh token in an HttpOnly cookie
+export const startSession = async (code: string): Promise<void> => {
+  const res = await fetch(`${API_BASE_URL}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code }),
+  });
+  if (!res.ok) await handleApiError(res, 'Failed to sign in');
+  storeSession(await res.json());
+};
+
+let refreshing: Promise<boolean> | null = null;
+
+// requests that hit the expired token at the same time all wait for one refresh
+export const refreshAccessToken = (): Promise<boolean> => {
+  if (!refreshing) {
+    refreshing = fetch(`${API_BASE_URL}/api/auth/refresh`, { method: 'POST' })
+      .then(async res => {
+        if (!res.ok) return false;
+        storeSession(await res.json());
+        return true;
+      })
+      .catch(() => false)
+      .finally(() => {
+        refreshing = null;
+      });
+  }
+  return refreshing;
+};
+
+export const endSession = () =>
+  fetch(`${API_BASE_URL}/api/auth/logout`, { method: 'POST' }).catch(() => undefined);
+
 // Enhanced API fetch wrapper that handles token expiration
 export const apiRequest = async (url: string, options: RequestInit = {}): Promise<Response> => {
-  const response = await fetch(url, options);
+  let response = await fetch(url, options);
+
+  // Google's access token lasts an hour: get a new one and retry once before logging out
+  if (response.status === 401 && tokenService.hasToken() && await refreshAccessToken()) {
+    response = await fetch(url, { ...options, headers: { ...options.headers, ...getAuthHeaders() } });
+  }
 
   // Check if the response is 401 (Unauthorized) - token expired or invalid
   if (response.status === 401) {

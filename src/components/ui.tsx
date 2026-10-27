@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Dropdown, Form } from 'react-bootstrap';
 import type { Icon } from 'react-bootstrap-icons';
 import { PLACEHOLDER_IMAGE } from '../utils/placeholder';
 
@@ -64,6 +65,50 @@ export const Segmented = <T extends string>({
     ))}
   </div>
 );
+
+interface MultiSelectProps {
+  id: string;
+  values: string[];
+  options: { value: string; label: string }[];
+  onChange: (values: string[]) => void;
+  allLabel: string;
+}
+
+export const MultiSelect: React.FC<MultiSelectProps> = ({ id, values, options, onChange, allLabel }) => {
+  const selected = options.filter(option => values.includes(option.value));
+  const summary = selected.length === 0
+    ? allLabel
+    : selected.length <= 2 ? selected.map(option => option.label).join(', ') : `${selected.length} selected`;
+  const toggle = (value: string) =>
+    onChange(values.includes(value) ? values.filter(v => v !== value) : [...values, value]);
+
+  return (
+    <Dropdown autoClose="outside">
+      <Dropdown.Toggle id={id} as="button" type="button" bsPrefix="form-select" className="multi-select-toggle">
+        {summary}
+      </Dropdown.Toggle>
+      <Dropdown.Menu className="multi-select-menu">
+        <Form.Check
+          id={`${id}-all`}
+          className="multi-select-option"
+          label={allLabel}
+          checked={selected.length === 0}
+          onChange={() => onChange([])}
+        />
+        {options.map(option => (
+          <Form.Check
+            key={option.value}
+            id={`${id}-${option.value}`}
+            className="multi-select-option"
+            label={option.label}
+            checked={values.includes(option.value)}
+            onChange={() => toggle(option.value)}
+          />
+        ))}
+      </Dropdown.Menu>
+    </Dropdown>
+  );
+};
 
 interface EmptyStateProps {
   icon: Icon;

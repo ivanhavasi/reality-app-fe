@@ -35,11 +35,11 @@ Context providers are nested in `App.tsx` in this order: GoogleOAuthProvider →
 
 ### Authentication Flow
 
-1. Google OAuth is used for authentication via `@react-oauth/google`.
-2. On successful login, the access token is stored in localStorage via `TokenService`.
-3. The `AuthContext` automatically validates the token on app initialization by fetching user info.
+1. Google OAuth is used for authentication via `@react-oauth/google` in the auth-code flow: `Login` gets a code and `startSession` posts it to `/api/auth/login`, which keeps Google's refresh token in an HttpOnly cookie and answers with the access token and its lifetime.
+2. The access token and its expiry are stored in localStorage via `TokenService`.
+3. The `AuthContext` automatically validates the token on app initialization by fetching user info, and refreshes it (`refreshAccessToken`, `/api/auth/refresh`) 5 minutes before it expires.
 4. API requests include the token via `getAuthHeaders()` in `src/services/api.ts`.
-5. A global API interceptor (`apiRequest`) detects 401 responses, clears the token, and triggers logout through a callback mechanism.
+5. A global API interceptor (`apiRequest`) refreshes the token on a 401 and retries once; if that fails it clears the token and triggers logout through a callback mechanism. Logout also calls `/api/auth/logout` to drop the cookie.
 6. The app distinguishes between authenticated and unauthenticated views (e.g., `RealEstateDetail` vs `PublicRealEstateDetail`).
 
 ### API Service Layer
@@ -66,7 +66,7 @@ The app uses `react-router-dom` v7 with conditional rendering based on authentic
   - `/notifications`: User's notification settings
   - `/sent-notifications`: Notifications received by the user
   - `/settings`: User settings
-  - `/stats`: Market stats per property type from `/api/statistics/market`; a second request with `groupBy=DISTRICT` feeds the "Price per m² by district" panel (`DistrictPrices`, merges the monthly rows weighted by count, skips "Praha N" values and districts under 5 listings)
+  - `/stats`: Market stats per property type from `/api/statistics/market`; layouts/house types are a multi-select (`MultiSelect` in `ui.tsx`) sent as repeated `subCategory` params, so several layouts are pooled into one series; a second request with `groupBy=DISTRICT` feeds the "Price per m² by district" panel (`DistrictPrices`, merges the monthly rows weighted by count, skips "Praha N" values and districts under 5 listings)
   - `/admin` (admins only, own "Admin" sidebar section): Data jobs, starts scrapes and the coordinates backfill on the backend and polls `/api/admin/jobs` while one runs
 
 ### Layout Components
@@ -92,7 +92,7 @@ Core types are defined in `src/types/`:
 
 ### Token Storage
 
-Tokens are persisted in localStorage via `TokenService`. The key is `'authToken'`. User ID is stored separately with key `'userId'`. Both are cleared on logout or token expiration.
+Tokens are persisted in localStorage via `TokenService`. The key is `'access_token'`, its expiry (epoch ms) is `'access_token_expires_at'`. User ID is stored separately with key `'userId'`. Both are cleared on logout or token expiration.
 
 ### Error Handling
 
@@ -100,7 +100,7 @@ Errors are displayed via a Toast component (`ErrorToast.tsx`) that subscribes to
 
 ## Important Implementation Notes
 
-- **Token Expiration**: Never manually check token expiration. The `apiRequest` wrapper automatically detects 401 responses and triggers logout. Just use `apiRequest()` for authenticated calls.
+- **Token Expiration**: Never manually check token expiration. The `apiRequest` wrapper refreshes on a 401 and logs out only when that fails. Just use `apiRequest()` for authenticated calls.
 - **User ID**: After login, `getUserInfo()` is called which stores the user ID in localStorage via `userService.setUserId()`. This ID is used for constructing API URLs (e.g., `/api/users/{userId}/notifications`).
 - **Context Hook Usage**: Always use context hooks (`useAuth`, `useUser`, `useRealEstate`, `useError`) within provider boundaries. They throw errors if used outside providers.
 - **Map Components**: When working with Leaflet maps, ensure `leaflet/dist/leaflet.css` is imported. Marker icons require special handling in React-Leaflet.
