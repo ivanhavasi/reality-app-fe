@@ -61,7 +61,7 @@ The app uses `react-router-dom` v7 with conditional rendering based on authentic
 - `/real-estates/:id`: Shows `PublicRealEstateDetail` for unauthenticated users, `RealEstateDetail` in `AdminLayout` for authenticated users; the price card shows the price against the area (`AreaPrice`, `/api/real-estates/{id}/area-price`, hidden on 204 or error); a Nearby section and map markers show the nearest supermarket, park, stops, schools etc. (`NearbyPlaces`, `/api/real-estates/{id}/nearby`, hidden when empty)
 - All other routes require authentication and render within `AdminLayout`:
   - `/dashboard`: Dashboard page
-  - `/real-estates`: Real estate listings with advanced search
+  - `/real-estates`: Real estate listings with advanced search; the map (`/api/real-estates/map`, every match up to 500) has its own "added or updated" period select (`updatedWithin`, kept in the URL, map only: the list ignores it). It is not part of the map's `viewKey`, so changing it keeps the map position instead of refitting
   - `/favorites`: Saved listings (starred), newest first; an unstarred card stays until you leave so a mis-click can be undone
   - `/notifications`: User's notification settings
   - `/sent-notifications`: Notifications received by the user

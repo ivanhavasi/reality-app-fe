@@ -2406,11 +2406,39 @@ a {
   transform: scale(1.08);
 }
 
-.map-count {
+.map-status {
   position: absolute;
   bottom: 10px;
   left: 10px;
   z-index: 1000;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 20px);
+}
+
+.map-age-select.form-select {
+  width: auto;
+  min-height: 0;
+  padding: 0.3125rem 1.75rem 0.3125rem 0.625rem;
+  border-color: transparent;
+  border-radius: 999px;
+  background-position: right 0.5rem center;
+  background-size: 12px 10px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.5;
+  box-shadow: var(--app-shadow-md);
+  cursor: pointer;
+}
+
+.map-age-select.form-select:focus {
+  border-color: transparent;
+  box-shadow: 0 0 0 3px var(--app-focus-ring), var(--app-shadow-md);
+}
+
+.map-count {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;

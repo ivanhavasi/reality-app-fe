@@ -3,7 +3,7 @@ import { Button, Form, Pagination, Collapse } from 'react-bootstrap';
 import { ArrowCounterclockwise, ChevronLeft, ChevronRight, ExclamationTriangle, Search, Sliders, X } from 'react-bootstrap-icons';
 import { useRealEstate } from '../context/RealEstateContext';
 import { fetchRealEstateMapPoints, fetchRealEstates, FetchRealEstatesOptions, SortDirection } from '../services/RealEstateService';
-import { RealEstate, RealEstateMapPoint } from '../types/realEstate';
+import { RealEstate, RealEstateMapPoint, toUpdatedWithin, UpdatedWithin } from '../types/realEstate';
 import {
   BUILDING_TYPE_META,
   BuildingType,
@@ -35,6 +35,8 @@ interface SearchState {
   sizeMax: number;
   priceMin: number;
   priceMax: number;
+  // map only
+  updatedWithin: UpdatedWithin | null;
 }
 
 const MAP_POINT_LIMIT = 500;
@@ -69,6 +71,7 @@ const readInitialState = (): SearchState => {
     sizeMax: Math.max(sizeMin, readNumberParam(params, 'sizeMax', sizeRange.max, sizeRange.max)),
     priceMin,
     priceMax: Math.max(priceMin, readNumberParam(params, 'priceMax', priceRange.max, priceRange.max)),
+    updatedWithin: toUpdatedWithin(params.get('updatedWithin')),
   };
 };
 
@@ -85,6 +88,7 @@ const writeUrlState = (state: SearchState) => {
       ['sizeMax', state.sizeMax < sizeRange.max ? state.sizeMax.toString() : null],
       ['priceMin', state.priceMin > 0 ? state.priceMin.toString() : null],
       ['priceMax', state.priceMax < priceRange.max ? state.priceMax.toString() : null],
+      ['updatedWithin', state.updatedWithin],
     ];
     entries.forEach(([key, value]) => {
       if (value === null) {
@@ -133,6 +137,7 @@ const RealEstates: React.FC<RealEstatesProps> = ({ token }) => {
   const debouncedSearchRef = useRef(initialState.search);
   const [mapPoints, setMapPoints] = useState<RealEstateMapPoint[]>([]);
   const [mapLoading, setMapLoading] = useState<boolean>(true);
+  const [updatedWithin, setUpdatedWithin] = useState<UpdatedWithin | null>(initialState.updatedWithin);
 
   const itemsPerPage = 10;
   const sizeRange = SIZE_RANGE[building];
@@ -171,8 +176,9 @@ const RealEstates: React.FC<RealEstatesProps> = ({ token }) => {
       sizeMax: debouncedSizeMax,
       priceMin: debouncedPriceMin,
       priceMax: debouncedPriceMax,
+      updatedWithin,
     });
-  }, [debouncedSearchTerm, transactionType, building, debouncedSizeMin, debouncedSizeMax, debouncedPriceMin, debouncedPriceMax]);
+  }, [debouncedSearchTerm, transactionType, building, debouncedSizeMin, debouncedSizeMax, debouncedPriceMin, debouncedPriceMax, updatedWithin]);
 
   useEffect(() => {
     loadRealEstates();
@@ -185,7 +191,7 @@ const RealEstates: React.FC<RealEstatesProps> = ({ token }) => {
   useEffect(() => {
     const controller = new AbortController();
     setMapLoading(true);
-    fetchRealEstateMapPoints({ ...currentFilters(), limit: MAP_POINT_LIMIT, signal: controller.signal })
+    fetchRealEstateMapPoints({ ...currentFilters(), updatedWithin, limit: MAP_POINT_LIMIT, signal: controller.signal })
       .then(points => setMapPoints(points))
       .catch(err => {
         if (controller.signal.aborted) return;
@@ -197,7 +203,7 @@ const RealEstates: React.FC<RealEstatesProps> = ({ token }) => {
       });
     return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sortDirection, debouncedSearchTerm, transactionType, building, debouncedSizeMin, debouncedSizeMax, debouncedPriceMin, debouncedPriceMax]);
+  }, [sortDirection, debouncedSearchTerm, transactionType, building, debouncedSizeMin, debouncedSizeMax, debouncedPriceMin, debouncedPriceMax, updatedWithin]);
 
   const currentFilters = (): FetchRealEstatesOptions => ({
     sortDirection,
@@ -388,6 +394,7 @@ const RealEstates: React.FC<RealEstatesProps> = ({ token }) => {
     clearSearch();
     setTransactionType('SALE');
     setSortDirection('DESC');
+    setUpdatedWithin(null);
   };
 
   const activeFilterCount =
@@ -533,6 +540,8 @@ const RealEstates: React.FC<RealEstatesProps> = ({ token }) => {
               limit={MAP_POINT_LIMIT}
               height="clamp(320px, 45vw, 520px)"
               viewKey={JSON.stringify(currentFilters())}
+              updatedWithin={updatedWithin}
+              onUpdatedWithinChange={setUpdatedWithin}
             />
           </div>
 

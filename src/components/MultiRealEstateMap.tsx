@@ -4,8 +4,8 @@ import 'leaflet/dist/leaflet.css';
 import Supercluster from 'supercluster';
 import './OpenStreetMap.css';
 import { useNavigate } from 'react-router-dom';
-import { Spinner } from 'react-bootstrap';
-import { RealEstateMapPoint } from '../types/realEstate';
+import { Form, Spinner } from 'react-bootstrap';
+import { RealEstateMapPoint, toUpdatedWithin, UPDATED_WITHIN_OPTIONS, UpdatedWithin } from '../types/realEstate';
 import { escapeHtml, formatArea, formatCompactPrice, formatPrice, formatPricePerM2, subCategoryLabel } from '../utils/format';
 import { localityToString } from '../utils/realEstate';
 import { applyMapStyle, clusterIcon, MapStyle, PRAGUE_CENTER, pricePinIcon } from '../utils/map';
@@ -20,6 +20,9 @@ interface MultiRealEstateMapProps {
     height?: string;
     // identifies the filter set; returning with the same one restores the last map position instead of refitting
     viewKey?: string;
+    // null shows listings of any age; not part of viewKey, so changing it keeps the map where it is
+    updatedWithin?: UpdatedWithin | null;
+    onUpdatedWithinChange?: (value: UpdatedWithin | null) => void;
 }
 
 interface SavedView {
@@ -139,7 +142,15 @@ const toLocations = (points: RealEstateMapPoint[]): Supercluster.PointFeature<Lo
     }));
 };
 
-const MultiRealEstateMap: React.FC<MultiRealEstateMapProps> = ({ points, loading = false, limit, height = '400px', viewKey }) => {
+const MultiRealEstateMap: React.FC<MultiRealEstateMapProps> = ({
+    points,
+    loading = false,
+    limit,
+    height = '400px',
+    viewKey,
+    updatedWithin = null,
+    onUpdatedWithinChange,
+}) => {
     const navigate = useNavigate();
     const containerRef = useRef<HTMLDivElement>(null);
     const mapRef = useRef<L.Map | null>(null);
@@ -149,8 +160,8 @@ const MultiRealEstateMap: React.FC<MultiRealEstateMapProps> = ({ points, loading
     const markersRef = useRef(new Map<string, L.Marker>());
     const viewKeyRef = useRef(viewKey);
     viewKeyRef.current = viewKey;
-    // set when the map opened at a saved position, so the first load of the same results doesn't refit it
-    const restoredViewKeyRef = useRef<string | null>(null);
+    // the filter set the map is positioned for: new results of the same one (back from a listing, another age) don't refit it
+    const fittedViewKeyRef = useRef<string | null>(null);
     const [mapStyle, setMapStyle] = useMapStyle();
     const tileLayerRef = useRef<L.TileLayer | null>(null);
     const appliedStyleRef = useRef<MapStyle | null>(null);
@@ -227,7 +238,7 @@ const MultiRealEstateMap: React.FC<MultiRealEstateMapProps> = ({ points, loading
         if (!containerRef.current) return;
 
         const saved = readSavedView(viewKey);
-        restoredViewKeyRef.current = saved?.viewKey ?? null;
+        fittedViewKeyRef.current = saved?.viewKey ?? null;
         restoredPopupRef.current = saved?.popup ?? null;
         unmountingRef.current = false;
         const map = L.map(containerRef.current, {
@@ -277,12 +288,12 @@ const MultiRealEstateMap: React.FC<MultiRealEstateMapProps> = ({ points, loading
         markersRef.current = new Map();
 
         const coordinates = locations.map(({ geometry: { coordinates: [lng, lat] } }): [number, number] => [lat, lng]);
-        const backOnSameResults = coordinates.length > 0 && restoredViewKeyRef.current === viewKeyRef.current;
-        if (coordinates.length > 0) {
-            restoredViewKeyRef.current = null;
-            if (!backOnSameResults && coordinates.length === 1) {
+        const keepView = viewKeyRef.current !== undefined && fittedViewKeyRef.current === viewKeyRef.current;
+        if (coordinates.length > 0 && !keepView) {
+            fittedViewKeyRef.current = viewKeyRef.current ?? null;
+            if (coordinates.length === 1) {
                 map.setView(coordinates[0], 15);
-            } else if (!backOnSameResults) {
+            } else {
                 map.fitBounds(L.latLngBounds(coordinates), { padding: [40, 40], maxZoom: 15, animate: false });
             }
         }
@@ -290,7 +301,7 @@ const MultiRealEstateMap: React.FC<MultiRealEstateMapProps> = ({ points, loading
         renderMarkers();
 
         if (coordinates.length > 0) {
-            const popup = backOnSameResults ? restoredPopupRef.current : null;
+            const popup = keepView ? restoredPopupRef.current : null;
             restoredPopupRef.current = null;
             if (popup) markersRef.current.get(popup)?.openPopup();
         }
@@ -315,14 +326,31 @@ const MultiRealEstateMap: React.FC<MultiRealEstateMapProps> = ({ points, loading
                 </div>
             )}
             <MapStyleSwitch value={mapStyle} onChange={setMapStyle} />
-            {(points.length > 0 || !loading) && (
-                <div className="map-count" title="Listings without coordinates from the portal aren't shown on the map">
-                    {loading && <Spinner animation="border" size="sm" role="status" />}
-                    {capped
-                        ? `Newest ${points.length.toLocaleString('cs-CZ')} on map`
-                        : `${points.length.toLocaleString('cs-CZ')} on map`}
-                </div>
-            )}
+            <div className="map-status">
+                {onUpdatedWithinChange && (
+                    <Form.Select
+                        size="sm"
+                        className="map-age-select"
+                        value={updatedWithin ?? ''}
+                        onChange={e => onUpdatedWithinChange(toUpdatedWithin(e.target.value))}
+                        aria-label="Added or updated"
+                        title="Show only listings added or updated in this period"
+                    >
+                        <option value="">Any time</option>
+                        {UPDATED_WITHIN_OPTIONS.map(option => (
+                            <option key={option.value} value={option.value}>{option.label}</option>
+                        ))}
+                    </Form.Select>
+                )}
+                {(points.length > 0 || !loading) && (
+                    <div className="map-count" title="Listings without coordinates from the portal aren't shown on the map">
+                        {loading && <Spinner animation="border" size="sm" role="status" />}
+                        {capped
+                            ? `Newest ${points.length.toLocaleString('cs-CZ')} on map`
+                            : `${points.length.toLocaleString('cs-CZ')} on map`}
+                    </div>
+                )}
+            </div>
         </div>
     );
 };

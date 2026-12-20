@@ -1,4 +1,4 @@
-import {AreaPriceComparison, RealEstate, RealEstateMapPoint} from '../types/realEstate';
+import {AreaPriceComparison, RealEstate, RealEstateMapPoint, UpdatedWithin} from '../types/realEstate';
 import {BuildingType, TransactionType} from '../types/property';
 import {NearbyPlace} from '../types/places';
 import {API_BASE_URL, getAuthHeaders, handleApiError, apiRequest} from "./api";
@@ -104,9 +104,12 @@ export const fetchRealEstates = async (options: FetchRealEstatesOptions): Promis
 };
 
 // the backend caps this at 500, newest first
-export const fetchRealEstateMapPoints = async (options: FetchRealEstatesOptions): Promise<RealEstateMapPoint[]> => {
+export const fetchRealEstateMapPoints = async (
+  options: FetchRealEstatesOptions & { updatedWithin?: UpdatedWithin | null },
+): Promise<RealEstateMapPoint[]> => {
   const url = new URL(`${API_BASE_URL}/api/real-estates/map`);
   if (options.limit) url.searchParams.append('limit', options.limit.toString());
+  if (options.updatedWithin) url.searchParams.append('updatedWithin', options.updatedWithin);
   appendFilters(url, options);
 
   const res = await apiRequest(url.toString(), {

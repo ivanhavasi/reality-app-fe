@@ -52,6 +52,20 @@ export interface RealEstateMapPoint {
   image: string | null;
 }
 
+// map filter: listings added or last updated (new portal, lower price) within the period
+export type UpdatedWithin = 'DAY' | 'WEEK' | 'MONTH' | 'HALF_YEAR' | 'YEAR';
+
+export const UPDATED_WITHIN_OPTIONS: { value: UpdatedWithin; label: string }[] = [
+  { value: 'DAY', label: 'Last 24 hours' },
+  { value: 'WEEK', label: 'Last 7 days' },
+  { value: 'MONTH', label: 'Last month' },
+  { value: 'HALF_YEAR', label: 'Last 6 months' },
+  { value: 'YEAR', label: 'Last year' },
+];
+
+export const toUpdatedWithin = (value: string | null): UpdatedWithin | null =>
+  UPDATED_WITHIN_OPTIONS.find(option => option.value === value)?.value ?? null;
+
 export interface FavoriteListing {
   listing: RealEstate;
   starredAt: string;
