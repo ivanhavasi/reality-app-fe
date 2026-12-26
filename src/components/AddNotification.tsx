@@ -20,12 +20,19 @@ import {
 } from '../types/property';
 import { addNotification } from '../services/api';
 import { useError } from '../context/ErrorContext';
+import { formatDistance } from '../utils/format';
+import { PRAGUE_CENTER } from '../utils/map';
+import AreaMap from './AreaMap';
 
 const SCOPE_TEXT: Record<BuildingType, string> = {
   APARTMENT: 'Alerts cover new listings in the Prague region.',
   HOUSE: 'House alerts cover houses for sale in the Prague region.',
   LAND: 'Land alerts cover building plots in the Prague region.',
 };
+
+// finer steps where a few hundred meters matter
+const RADIUS_STEPS = [200, 300, 400, 500, 600, 700, 800, 900, 1000, 1200, 1500, 2000, 2500, 3000, 4000, 5000, 6000, 7000, 8000, 10000];
+const DEFAULT_RADIUS_STEP = RADIUS_STEPS.indexOf(1000);
 
 interface AddNotificationProps {
   onSuccess: () => void;
@@ -48,6 +55,11 @@ const AddNotification: React.FC<AddNotificationProps> = ({ onSuccess, onCancel }
   const [priceFrom, setPriceFrom] = useState<string>('');
   const [priceTo, setPriceTo] = useState<string>('');
   const [subTypes, setSubTypes] = useState<string>('');
+  const [areaEnabled, setAreaEnabled] = useState(false);
+  const [areaCenter, setAreaCenter] = useState<[number, number]>(PRAGUE_CENTER);
+  const [radiusStep, setRadiusStep] = useState(DEFAULT_RADIUS_STEP);
+  const [includeWithoutLocation, setIncludeWithoutLocation] = useState(true);
+  const radiusInMeters = RADIUS_STEPS[radiusStep];
   
   const [loading, setLoading] = useState(false);
   const { setError } = useError();
@@ -84,6 +96,15 @@ const AddNotification: React.FC<AddNotificationProps> = ({ onSuccess, onCancel }
         : subTypes.split(',').map(t => t.trim()).filter(t => t !== '');
     if (parsedSubTypes.length > 0) {
       filter.subTypes = [...parsedSubTypes];
+    }
+
+    if (areaEnabled) {
+      filter.area = {
+        latitude: areaCenter[0],
+        longitude: areaCenter[1],
+        radiusInMeters,
+        includeWithoutLocation,
+      };
     }
     
     return filter;
@@ -339,6 +360,62 @@ const AddNotification: React.FC<AddNotificationProps> = ({ onSuccess, onCancel }
               </Col>
             )}
           </Row>
+
+          <div className="form-section-label mt-4">Location</div>
+          <Form.Check
+            type="switch"
+            id="alert-area"
+            label="Limit to an area on the map"
+            checked={areaEnabled}
+            onChange={(e) => setAreaEnabled(e.target.checked)}
+          />
+          {areaEnabled && (
+            <div className="mt-3">
+              <AreaMap center={areaCenter} radiusInMeters={radiusInMeters} onCenterChange={setAreaCenter} />
+              <p className="form-text mt-2 mb-0">
+                Click the map or drag the pin to move the center. Only new listings inside the circle trigger this alert.
+              </p>
+
+              <div className="range mt-3">
+                <div className="range-head">
+                  <label className="range-label" htmlFor="alert-area-radius">Radius</label>
+                  <span className="range-value">{formatDistance(radiusInMeters)}</span>
+                </div>
+                <div className="range-track-wrap">
+                  <div className="range-track">
+                    <div className="range-fill" style={{ left: 0, width: `${(radiusStep / (RADIUS_STEPS.length - 1)) * 100}%` }} />
+                  </div>
+                  <input
+                    id="alert-area-radius"
+                    type="range"
+                    className="range-input"
+                    min={0}
+                    max={RADIUS_STEPS.length - 1}
+                    step={1}
+                    value={radiusStep}
+                    onChange={(e) => setRadiusStep(Number(e.target.value))}
+                    aria-valuetext={formatDistance(radiusInMeters)}
+                  />
+                </div>
+              </div>
+
+              <Form.Check
+                className="mt-3"
+                id="alert-area-unknown"
+                checked={includeWithoutLocation}
+                onChange={(e) => setIncludeWithoutLocation(e.target.checked)}
+                label={
+                  <>
+                    Include listings with an unknown location
+                    <span className="form-text d-block">
+                      Some listings, mostly from iDNES, have no address precise enough to place. Others are placed by
+                      their street only, so near the edge of the circle a match is approximate.
+                    </span>
+                  </>
+                }
+              />
+            </div>
+          )}
 
           <p className="form-text mt-4 mb-0">
             {SCOPE_TEXT[buildingType]}

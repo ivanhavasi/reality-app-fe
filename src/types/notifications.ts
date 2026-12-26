@@ -13,12 +13,23 @@ export interface FilterRange<T> {
   to?: T;
 }
 
+export interface NotificationArea {
+  latitude: number;
+  longitude: number;
+  // whole meters, the backend accepts 100–20000
+  radiusInMeters: number;
+  // absent or null means true
+  includeWithoutLocation?: boolean | null;
+}
+
 export interface NotificationFilter {
   buildingType: BuildingType;
   transactionType: TransactionType;
   size?: FilterRange<number>;
   price?: FilterRange<number>;
   subTypes?: string[];
+  // absent means the whole Prague region
+  area?: NotificationArea | null;
 }
 
 export interface Notification {

@@ -1835,6 +1835,11 @@ a {
   min-width: 0;
 }
 
+.alert-item-meta .btn-link {
+  --bs-btn-font-size: inherit;
+  gap: 0.375rem;
+}
+
 .alert-item-actions {
   display: flex;
   align-items: center;
@@ -2139,6 +2144,11 @@ a {
 .leaflet-container.map-style-color .leaflet-tile-pane,
 .leaflet-container.map-style-satellite .leaflet-tile-pane {
   filter: none;
+}
+
+.area-circle {
+  stroke: var(--app-accent);
+  fill: var(--app-accent);
 }
 
 .map-style-switch {

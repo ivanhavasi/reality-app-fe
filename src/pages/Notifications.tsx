@@ -9,15 +9,17 @@ import {
   Notification,
   NotificationType,
   FilterRange,
+  NotificationArea,
   EmailNotification,
   WebhookNotification,
   DiscordWebhookNotification
 } from '../types/notifications';
 import { BUILDING_TYPE_META, isBuildingType, TRANSACTION_TYPE_LABELS } from '../types/property';
-import { buildingTypeLabel, subCategoryLabel } from '../utils/format';
+import { buildingTypeLabel, formatDistance, subCategoryLabel } from '../utils/format';
 import { Button, Form, Modal, Spinner } from 'react-bootstrap';
-import { Bell, BellSlash, Discord, Envelope, Link45deg, Plus, Trash3 } from 'react-bootstrap-icons';
+import { Bell, BellSlash, Discord, Envelope, GeoAlt, Link45deg, Plus, Trash3 } from 'react-bootstrap-icons';
 import AddNotification from '../components/AddNotification';
+import AreaMap from '../components/AreaMap';
 import { EmptyState, PageHeader } from '../components/ui';
 import { useError } from '../context/ErrorContext';
 
@@ -30,6 +32,7 @@ const Notifications: React.FC<NotificationsProps> = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [showAddModal, setShowAddModal] = useState<boolean>(false);
   const [actionLoading, setActionLoading] = useState<{[id: string]: string}>({});
+  const [shownAreaId, setShownAreaId] = useState<string | null>(null);
   const { setError } = useError();
   
   const fetchNotifications = async () => {
@@ -128,14 +131,18 @@ const Notifications: React.FC<NotificationsProps> = () => {
     return null;
   };
 
+  const describeArea = (area: NotificationArea) =>
+    `within ${formatDistance(area.radiusInMeters)} (${area.includeWithoutLocation === false ? 'known location only' : 'incl. unknown location'})`;
+
   const describeCriteria = (notification: Notification) => {
-    const { buildingType, transactionType, subTypes, price, size } = notification.filter;
+    const { buildingType, transactionType, subTypes, price, size, area } = notification.filter;
     return [
       buildingTypeLabel(buildingType) || 'Any property',
       transactionType ? TRANSACTION_TYPE_LABELS[transactionType]?.toLowerCase() ?? transactionType : null,
       (subTypes || []).map(subType => subCategoryLabel(buildingType, subType)).join(', ') || null,
       formatRange(price, 'Kč'),
       formatRange(size, 'm²'),
+      area ? describeArea(area) : null,
     ].filter(Boolean).join(' · ');
   };
 
@@ -191,6 +198,8 @@ const Notifications: React.FC<NotificationsProps> = () => {
             const channel = getChannel(notification);
             const ChannelIcon = channel.icon;
             const busy = actionLoading[notification.id];
+            const area = notification.filter.area;
+            const areaShown = shownAreaId === notification.id;
             const TypeIcon = isBuildingType(notification.filter.buildingType)
               ? BUILDING_TYPE_META[notification.filter.buildingType].icon
               : Bell;
@@ -214,7 +223,24 @@ const Notifications: React.FC<NotificationsProps> = () => {
                       <span className="text-truncate">{channel.target || channel.label}</span>
                     </span>
                     <span>Created {formatDate(notification.createdAt)}</span>
+                    {area && (
+                      <Button
+                        variant="link"
+                        size="sm"
+                        className="p-0"
+                        aria-expanded={areaShown}
+                        onClick={() => setShownAreaId(areaShown ? null : notification.id)}
+                      >
+                        <GeoAlt size={13} />
+                        {areaShown ? 'Hide area' : 'Show area'}
+                      </Button>
+                    )}
                   </div>
+                  {area && areaShown && (
+                    <div className="mt-3">
+                      <AreaMap center={[area.latitude, area.longitude]} radiusInMeters={area.radiusInMeters} height={220} />
+                    </div>
+                  )}
                 </div>
                 <div className="alert-item-actions">
                   <Form.Check

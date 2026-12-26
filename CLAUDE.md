@@ -63,7 +63,7 @@ The app uses `react-router-dom` v7 with conditional rendering based on authentic
   - `/dashboard`: Dashboard page
   - `/real-estates`: Real estate listings with advanced search; the map (`/api/real-estates/map`, every match up to 500) has its own "added or updated" period select (`updatedWithin`, kept in the URL, map only: the list ignores it). It is not part of the map's `viewKey`, so changing it keeps the map position instead of refitting
   - `/favorites`: Saved listings (starred), newest first; an unstarred card stays until you leave so a mis-click can be undone
-  - `/notifications`: User's notification settings
+  - `/notifications`: User's notification settings; an alert can be limited to a circle on the map (`filter.area`: center, radius 200 m–10 km, whether listings with no coordinates still match), picked and shown with `AreaMap`, the only map built on `react-leaflet`
   - `/sent-notifications`: Notifications received by the user
   - `/settings`: User settings
   - `/stats`: Market stats per property type from `/api/statistics/market`; layouts/house types are a multi-select (`MultiSelect` in `ui.tsx`) sent as repeated `subCategory` params, so several layouts are pooled into one series; a second request with `groupBy=DISTRICT` feeds the "Price per m² by district" panel (`DistrictPrices`, merges the monthly rows weighted by count, skips "Praha N" values and districts under 5 listings)
