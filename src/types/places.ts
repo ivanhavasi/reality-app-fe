@@ -52,3 +52,27 @@ export const PLACE_CATEGORY_META: Record<PlaceCategory, { label: string; icon: I
   CINEMA: { label: 'Cinema', icon: Film },
   THEATRE: { label: 'Theatre', icon: Mask },
 };
+
+export const PLACE_CATEGORIES = Object.keys(PLACE_CATEGORY_META) as PlaceCategory[];
+
+export interface MaxDistance {
+  category: PlaceCategory;
+  meters: number;
+}
+
+export const NEAR_DISTANCE_OPTIONS = [250, 500, 1000, 1500, 2000, 3000, 5000];
+export const DEFAULT_NEAR_DISTANCE = 1000;
+
+// "TRAIN:500", the form the backend takes; the page URL joins several with commas
+export const formatMaxDistance = ({ category, meters }: MaxDistance) => `${category}:${meters}`;
+
+export const parseMaxDistances = (value: string | null): MaxDistance[] => {
+  const byCategory = new Map<PlaceCategory, number>();
+  (value ?? '').split(',').forEach(part => {
+    const [name, distance] = part.split(':');
+    const category = PLACE_CATEGORIES.find(known => known === name);
+    const meters = Number(distance);
+    if (category && NEAR_DISTANCE_OPTIONS.includes(meters)) byCategory.set(category, meters);
+  });
+  return Array.from(byCategory, ([category, meters]) => ({ category, meters }));
+};

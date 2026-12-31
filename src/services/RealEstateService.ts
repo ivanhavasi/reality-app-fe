@@ -1,6 +1,6 @@
 import {AreaPriceComparison, RealEstate, RealEstateMapPoint, UpdatedWithin} from '../types/realEstate';
 import {BuildingType, TransactionType} from '../types/property';
-import {NearbyPlace} from '../types/places';
+import {formatMaxDistance, MaxDistance, NearbyPlace} from '../types/places';
 import {API_BASE_URL, getAuthHeaders, handleApiError, apiRequest} from "./api";
 
 export type SortDirection = 'ASC' | 'DESC';
@@ -46,6 +46,8 @@ export interface FetchRealEstatesOptions {
   sizeMax: number;
   priceMin?: number;
   priceMax?: number;
+  // within all of these distances
+  near?: MaxDistance[];
   signal?: AbortSignal;
 }
 
@@ -59,6 +61,7 @@ const appendFilters = (url: URL, {
   sizeMax,
   priceMin = 0,
   priceMax = 1000000000,
+  near = [],
 }: FetchRealEstatesOptions) => {
   url.searchParams.append('sortDirection', sortDirection);
 
@@ -73,6 +76,7 @@ const appendFilters = (url: URL, {
   url.searchParams.append('sizeMax', sizeMax.toString());
   url.searchParams.append('priceMin', priceMin.toString());
   url.searchParams.append('priceMax', priceMax.toString());
+  near.forEach(place => url.searchParams.append('near', formatMaxDistance(place)));
 };
 
 export const fetchRealEstates = async (options: FetchRealEstatesOptions): Promise<RealEstate[]> => {

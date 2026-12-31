@@ -18,8 +18,10 @@ import {
   TRANSACTION_TYPES,
   TransactionType,
 } from '../types/property';
+import { formatMaxDistance, MaxDistance, parseMaxDistances } from '../types/places';
 import MultiRealEstateMap from '../components/MultiRealEstateMap';
 import DualRangeSlider from '../components/DualRangeSlider';
+import NearFilter from '../components/NearFilter';
 import RealEstateCard from '../components/RealEstateCard';
 import { EmptyState, ListingSkeletonGrid, PageHeader, Segmented } from '../components/ui';
 
@@ -35,6 +37,7 @@ interface SearchState {
   sizeMax: number;
   priceMin: number;
   priceMax: number;
+  near: MaxDistance[];
   // map only
   updatedWithin: UpdatedWithin | null;
 }
@@ -71,6 +74,7 @@ const readInitialState = (): SearchState => {
     sizeMax: Math.max(sizeMin, readNumberParam(params, 'sizeMax', sizeRange.max, sizeRange.max)),
     priceMin,
     priceMax: Math.max(priceMin, readNumberParam(params, 'priceMax', priceRange.max, priceRange.max)),
+    near: parseMaxDistances(params.get('near')),
     updatedWithin: toUpdatedWithin(params.get('updatedWithin')),
   };
 };
@@ -88,6 +92,7 @@ const writeUrlState = (state: SearchState) => {
       ['sizeMax', state.sizeMax < sizeRange.max ? state.sizeMax.toString() : null],
       ['priceMin', state.priceMin > 0 ? state.priceMin.toString() : null],
       ['priceMax', state.priceMax < priceRange.max ? state.priceMax.toString() : null],
+      ['near', state.near.length > 0 ? state.near.map(formatMaxDistance).join(',') : null],
       ['updatedWithin', state.updatedWithin],
     ];
     entries.forEach(([key, value]) => {
@@ -126,6 +131,8 @@ const RealEstates: React.FC<RealEstatesProps> = ({ token }) => {
   const [sizeMax, setSizeMax] = useState<number>(initialState.sizeMax);
   const [priceMin, setPriceMin] = useState<number>(initialState.priceMin);
   const [priceMax, setPriceMax] = useState<number>(initialState.priceMax);
+
+  const [near, setNear] = useState<MaxDistance[]>(initialState.near);
 
   const [debouncedSizeMin, setDebouncedSizeMin] = useState<number>(initialState.sizeMin);
   const [debouncedSizeMax, setDebouncedSizeMax] = useState<number>(initialState.sizeMax);
@@ -176,14 +183,15 @@ const RealEstates: React.FC<RealEstatesProps> = ({ token }) => {
       sizeMax: debouncedSizeMax,
       priceMin: debouncedPriceMin,
       priceMax: debouncedPriceMax,
+      near,
       updatedWithin,
     });
-  }, [debouncedSearchTerm, transactionType, building, debouncedSizeMin, debouncedSizeMax, debouncedPriceMin, debouncedPriceMax, updatedWithin]);
+  }, [debouncedSearchTerm, transactionType, building, debouncedSizeMin, debouncedSizeMax, debouncedPriceMin, debouncedPriceMax, near, updatedWithin]);
 
   useEffect(() => {
     loadRealEstates();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentPage, sortDirection, debouncedSearchTerm, transactionType, building, debouncedSizeMin, debouncedSizeMax, debouncedPriceMin, debouncedPriceMax]);
+  }, [currentPage, sortDirection, debouncedSearchTerm, transactionType, building, debouncedSizeMin, debouncedSizeMax, debouncedPriceMin, debouncedPriceMax, near]);
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
@@ -203,7 +211,7 @@ const RealEstates: React.FC<RealEstatesProps> = ({ token }) => {
       });
     return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sortDirection, debouncedSearchTerm, transactionType, building, debouncedSizeMin, debouncedSizeMax, debouncedPriceMin, debouncedPriceMax, updatedWithin]);
+  }, [sortDirection, debouncedSearchTerm, transactionType, building, debouncedSizeMin, debouncedSizeMax, debouncedPriceMin, debouncedPriceMax, near, updatedWithin]);
 
   const currentFilters = (): FetchRealEstatesOptions => ({
     sortDirection,
@@ -215,6 +223,7 @@ const RealEstates: React.FC<RealEstatesProps> = ({ token }) => {
     sizeMax: debouncedSizeMax >= sizeRange.max ? OPEN_SIZE_MAX : debouncedSizeMax,
     priceMin: debouncedPriceMin,
     priceMax: debouncedPriceMax >= priceRange.max ? OPEN_PRICE_MAX : debouncedPriceMax,
+    near,
   });
 
   const loadRealEstates = async () => {
@@ -273,6 +282,11 @@ const RealEstates: React.FC<RealEstatesProps> = ({ token }) => {
       setDebouncedPriceMin(nextPrice.min);
       setDebouncedPriceMax(nextPrice.max);
     }
+  };
+
+  const handleNearChange = (value: MaxDistance[]) => {
+    setNear(value);
+    setCurrentPage(1);
   };
 
   const handlePageChange = (page: number) => {
@@ -394,11 +408,12 @@ const RealEstates: React.FC<RealEstatesProps> = ({ token }) => {
     clearSearch();
     setTransactionType('SALE');
     setSortDirection('DESC');
+    setNear([]);
     setUpdatedWithin(null);
   };
 
   const activeFilterCount =
-    (sizeMin > 0 || sizeMax < sizeRange.max ? 1 : 0) + (priceMin > 0 || priceMax < priceRange.max ? 1 : 0);
+    (sizeMin > 0 || sizeMax < sizeRange.max ? 1 : 0) + (priceMin > 0 || priceMax < priceRange.max ? 1 : 0) + near.length;
   const firstShown = (currentPage - 1) * itemsPerPage + 1;
   const lastShown = (currentPage - 1) * itemsPerPage + realEstates.length;
 
@@ -493,6 +508,7 @@ const RealEstates: React.FC<RealEstatesProps> = ({ token }) => {
                   }
                 />
               </div>
+              <NearFilter value={near} onChange={handleNearChange} />
               <div className="d-flex justify-content-end mt-3">
                 <Button variant="ghost" size="sm" onClick={resetAdvancedSearch}>
                   <ArrowCounterclockwise size={13} />
@@ -523,7 +539,7 @@ const RealEstates: React.FC<RealEstatesProps> = ({ token }) => {
           text={
             debouncedSearchTerm
               ? `Nothing matches “${debouncedSearchTerm}” with the current filters. Try a broader search.`
-              : 'Nothing matches the current filters. Try widening the price or size range.'
+              : 'Nothing matches the current filters. Try widening the price, size or distance.'
           }
           actions={
             <Button variant="outline-secondary" onClick={resetAdvancedSearch}>

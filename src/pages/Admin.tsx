@@ -109,7 +109,10 @@ const describeResult = (job: AdminJob) => {
   if (job.status === 'WAITING') return 'Starts when the scheduled scrape finishes';
   if (job.type === 'IMPORT_PLACES') {
     const imported = `${count(job.placesImported)} places in ${job.placeCategoriesImported} of ${PLACE_CATEGORY_COUNT} categories`;
-    return job.status === 'RUNNING' ? `Downloading: ${imported}` : imported;
+    if (job.status !== 'RUNNING') return imported;
+    return job.placeCategoriesImported === PLACE_CATEGORY_COUNT
+      ? `${imported} · measuring distances to listings`
+      : `Downloading: ${imported}`;
   }
   if (job.type === 'SCRAPE') {
     return job.status === 'RUNNING' ? 'Reading portals…' : `${count(job.savedListings)} listings saved`;
@@ -187,7 +190,7 @@ const Admin: React.FC = () => {
         />
         <JobPanel
           title="Nearby places"
-          description="Downloads supermarkets, pharmacies, parks, playgrounds, public transport, schools, hospitals, cinemas and theatres in Prague from OpenStreetMap for the listing detail. Runs by itself on the 1st of every month; takes a few minutes, longer when the server is busy."
+          description="Downloads supermarkets, pharmacies, parks, playgrounds, public transport, schools, hospitals, cinemas and theatres in Prague from OpenStreetMap for the listing detail and the distance filter, then measures how far every listing is from them. Runs by itself on the 1st of every month; takes a few minutes, longer when the server is busy."
           actionLabel="Import places"
           icon={PinMap}
           disabled={active}

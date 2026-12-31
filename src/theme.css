@@ -929,6 +929,47 @@ a {
   }
 }
 
+.near-filter {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+}
+
+.near-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+}
+
+.near-filter-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 40px;
+  padding-left: 0.75rem;
+  border: 1px solid var(--app-border-strong);
+  border-radius: var(--app-radius-sm);
+  color: var(--app-text-2);
+}
+
+.near-filter-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--app-text);
+}
+
+.near-filter-item .form-select {
+  width: auto;
+  min-height: 0;
+  border: 0;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+.near-filter-add {
+  width: auto;
+}
+
 /* Dual range slider */
 
 .range {
