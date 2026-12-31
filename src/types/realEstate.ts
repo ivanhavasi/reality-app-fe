@@ -15,6 +15,7 @@ export interface Duplicate {
   pricePerM2: number | null;
   images: string[];
   provider: string;
+  foundAt?: string | null; // unknown for some older ones
 }
 
 export interface RealEstate {
@@ -35,6 +36,7 @@ export interface RealEstate {
   description: string | null;
   provider: string;
   duplicates: Duplicate[];
+  createdAt?: string | null;
 }
 
 // slim listing from /api/real-estates/map; always has coordinates

@@ -103,16 +103,21 @@ const formatDuration = (job: AdminJob, now: number) => {
   return seconds % 60 === 0 ? `${seconds / 60} min` : `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
 };
 
+const count = (value: number) => value.toLocaleString('cs-CZ');
+
 const describeResult = (job: AdminJob) => {
-  const count = (value: number) => value.toLocaleString('cs-CZ');
+  const result = describeMainStep(job);
+  if (job.status === 'FAILED' || !(job.listingsToMeasure > 0)) return result;
+  const measured = `${count(job.listingsMeasured)} of ${count(job.listingsToMeasure)} listings`;
+  return job.status === 'RUNNING' ? `Measuring distances: ${measured}` : `${result} · distances measured for ${measured}`;
+};
+
+const describeMainStep = (job: AdminJob) => {
   if (job.status === 'FAILED') return job.error ?? 'Failed';
   if (job.status === 'WAITING') return 'Starts when the scheduled scrape finishes';
   if (job.type === 'IMPORT_PLACES') {
     const imported = `${count(job.placesImported)} places in ${job.placeCategoriesImported} of ${PLACE_CATEGORY_COUNT} categories`;
-    if (job.status !== 'RUNNING') return imported;
-    return job.placeCategoriesImported === PLACE_CATEGORY_COUNT
-      ? `${imported} · measuring distances to listings`
-      : `Downloading: ${imported}`;
+    return job.status === 'RUNNING' ? `Downloading: ${imported}` : imported;
   }
   if (job.type === 'SCRAPE') {
     return job.status === 'RUNNING' ? 'Reading portals…' : `${count(job.savedListings)} listings saved`;

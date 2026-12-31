@@ -24,6 +24,9 @@ export interface AdminJob {
   addressesLocated: number;
   placeCategoriesImported: number;
   placesImported: number;
+  // last step of every job: distances from listings to nearby places
+  listingsToMeasure: number;
+  listingsMeasured: number;
   error: string | null;
 }
 

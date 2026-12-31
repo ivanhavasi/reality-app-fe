@@ -35,6 +35,12 @@ export const formatArea = (m2: number | null | undefined) =>
       ? `${(m2 / 10_000).toLocaleString('cs-CZ', { maximumFractionDigits: 2 })} ha`
       : `${cz(m2)} m²`;
 
+export const formatDate = (value: string) =>
+  new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+
+export const formatTimestamp = (value: string) =>
+  new Date(value).toLocaleString('en-GB', { dateStyle: 'long', timeStyle: 'long' });
+
 export const subCategoryLabel = (type: string | null | undefined, sub: string | null | undefined) =>
   !sub
     ? ''

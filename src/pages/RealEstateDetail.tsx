@@ -12,7 +12,7 @@ import FavoriteButton from '../components/FavoriteButton';
 import OpenStreetMap from '../components/OpenStreetMap';
 import { EmptyState } from '../components/ui';
 import { SIZE_LABEL, TRANSACTION_TYPE_LABELS } from '../types/property';
-import { buildingTypeLabel, formatArea, formatPrice, formatPricePerM2, subCategoryLabel, typeLabel } from '../utils/format';
+import { buildingTypeLabel, formatArea, formatDate, formatPrice, formatPricePerM2, formatTimestamp, subCategoryLabel, typeLabel } from '../utils/format';
 import { getLowestPrice, localityToString } from '../utils/realEstate';
 import { PLACEHOLDER_IMAGE, showPlaceholder } from '../utils/placeholder';
 
@@ -26,6 +26,7 @@ interface Source {
   pricePerM2: number | null;
   url: string;
   isOriginal: boolean;
+  foundAt?: string | null;
 }
 
 const RealEstateDetail: React.FC<RealEstateDetailProps> = ({ token }) => {
@@ -140,13 +141,21 @@ const RealEstateDetail: React.FC<RealEstateDetailProps> = ({ token }) => {
 
   // price 0 means "on request" and must not rank as the cheapest source
   const sources: Source[] = [
-    { provider: realEstate.provider, price: realEstate.price, pricePerM2: realEstate.pricePerM2, url: realEstate.url, isOriginal: true },
+    {
+      provider: realEstate.provider,
+      price: realEstate.price,
+      pricePerM2: realEstate.pricePerM2,
+      url: realEstate.url,
+      isOriginal: true,
+      foundAt: realEstate.createdAt,
+    },
     ...(realEstate.duplicates || []).map(duplicate => ({
       provider: duplicate.provider,
       price: duplicate.price,
       pricePerM2: duplicate.pricePerM2,
       url: duplicate.url,
       isOriginal: false,
+      foundAt: duplicate.foundAt,
     })),
   ].sort((a, b) => (a.price <= 0 ? 1 : b.price <= 0 ? -1 : a.price - b.price));
   const cheapest = sources[0];
@@ -305,6 +314,7 @@ const RealEstateDetail: React.FC<RealEstateDetailProps> = ({ token }) => {
                         <th className="text-end">Price</th>
                         <th className="text-end">Per m²</th>
                         <th className="text-end">vs. lowest</th>
+                        <th className="text-end">Found</th>
                         <th aria-label="Link" />
                       </tr>
                     </thead>
@@ -321,6 +331,15 @@ const RealEstateDetail: React.FC<RealEstateDetailProps> = ({ token }) => {
                             {index === 0 || source.price <= 0 || cheapest.price <= 0
                               ? '—'
                               : `+${formatPrice(source.price - cheapest.price, realEstate.currency)}`}
+                          </td>
+                          <td className="text-end text-nowrap tabular text-2">
+                            {source.foundAt ? (
+                              <time dateTime={source.foundAt} title={formatTimestamp(source.foundAt)}>
+                                {formatDate(source.foundAt)}
+                              </time>
+                            ) : (
+                              '—'
+                            )}
                           </td>
                           <td className="text-end">
                             <a className="btn btn-ghost btn-sm" href={source.url} target="_blank" rel="noopener noreferrer">
