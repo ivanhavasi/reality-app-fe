@@ -9,10 +9,13 @@ type Center = [number, number];
 
 interface AreaMapProps {
   center: Center;
-  radiusInMeters: number;
+  // without it the map shows only the pin
+  radiusInMeters?: number;
   // without it the map only shows the area
   onCenterChange?: (center: Center) => void;
   height?: number;
+  // where picking starts
+  zoom?: number;
 }
 
 const round = (value: number) => Math.round(value * 1e6) / 1e6;
@@ -68,13 +71,13 @@ const KeepAreaInView: React.FC<{ center: Center; radiusInMeters: number }> = ({ 
   return null;
 };
 
-const AreaMap: React.FC<AreaMapProps> = ({ center, radiusInMeters, onCenterChange, height = 280 }) => {
+const AreaMap: React.FC<AreaMapProps> = ({ center, radiusInMeters, onCenterChange, height = 280, zoom = 11 }) => {
   const [mapStyle, setMapStyle] = useMapStyle();
   const pin = useMemo(locationPinIcon, []);
   const editable = !!onCenterChange;
-  // picking starts from a Prague-wide view, a saved area is shown fitted
-  const initialView = editable
-    ? { center, zoom: 11 }
+  // picking starts from a Prague-wide view by default, a saved area is shown fitted
+  const initialView = editable || radiusInMeters === undefined
+    ? { center, zoom }
     : { bounds: L.latLng(center).toBounds(radiusInMeters * 2), boundsOptions: { padding: [16, 16] as L.PointTuple } };
 
   return (
@@ -88,15 +91,19 @@ const AreaMap: React.FC<AreaMapProps> = ({ center, radiusInMeters, onCenterChang
         >
           <TileStyle style={mapStyle} />
           <MapBehaviour onPick={onCenterChange} />
-          <KeepAreaInView center={center} radiusInMeters={radiusInMeters} />
-          <Circle
-            center={center}
-            radius={radiusInMeters}
-            className="area-circle"
-            weight={2}
-            fillOpacity={0.12}
-            interactive={false}
-          />
+          {radiusInMeters !== undefined && (
+            <>
+              <KeepAreaInView center={center} radiusInMeters={radiusInMeters} />
+              <Circle
+                center={center}
+                radius={radiusInMeters}
+                className="area-circle"
+                weight={2}
+                fillOpacity={0.12}
+                interactive={false}
+              />
+            </>
+          )}
           <Marker
             position={center}
             icon={pin}

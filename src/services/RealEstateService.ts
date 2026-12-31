@@ -1,4 +1,4 @@
-import {AreaPriceComparison, RealEstate, RealEstateMapPoint, UpdatedWithin} from '../types/realEstate';
+import {AreaPriceComparison, ListingCorrection, RealEstate, RealEstateMapPoint, UpdatedWithin} from '../types/realEstate';
 import {BuildingType, TransactionType} from '../types/property';
 import {formatMaxDistance, MaxDistance, NearbyPlace} from '../types/places';
 import {API_BASE_URL, getAuthHeaders, handleApiError, apiRequest} from "./api";
@@ -15,6 +15,17 @@ export const fetchRealEstateById = async (id: string): Promise<RealEstate> => {
     throw new Error(error || 'Failed to fetch real estate details');
   }
 
+  return await res.json();
+};
+
+// admins only; returns the listing with its prices per m² and position recalculated
+export const correctRealEstate = async (id: string, correction: ListingCorrection): Promise<RealEstate> => {
+  const res = await apiRequest(`${API_BASE_URL}/api/real-estates/${id}`, {
+    method: 'PUT',
+    headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
+    body: JSON.stringify(correction),
+  });
+  if (!res.ok) await handleApiError(res, 'Failed to save the listing');
   return await res.json();
 };
 

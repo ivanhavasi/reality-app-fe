@@ -1450,6 +1450,18 @@ a {
   min-width: 0;
 }
 
+.detail-head > .detail-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.5rem;
+}
+
+@media (max-width: 575.98px) {
+  .detail-head > .detail-actions {
+    flex-direction: column;
+  }
+}
+
 .favorite-button {
   flex-shrink: 0;
 }

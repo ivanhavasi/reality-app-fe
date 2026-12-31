@@ -1,13 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { Button, Spinner, Carousel, Table } from 'react-bootstrap';
+import { Button, Spinner, Carousel, Modal, Table } from 'react-bootstrap';
 import { useRealEstate } from '../context/RealEstateContext';
+import { useUser } from '../context/UserContext';
 import { AreaPriceComparison, RealEstate } from '../types/realEstate';
-import { ArrowLeft, ArrowUpRight, Building, ExclamationTriangle, GeoAlt } from 'react-bootstrap-icons';
+import { ArrowLeft, ArrowUpRight, Building, ExclamationTriangle, GeoAlt, Pencil } from 'react-bootstrap-icons';
 import { fetchAreaPriceComparison, fetchNearbyPlaces, fetchRealEstateById } from '../services/RealEstateService';
 import NearbyPlaces from '../components/NearbyPlaces';
 import { NearbyPlace } from '../types/places';
 import AreaPrice from '../components/AreaPrice';
+import EditListing from '../components/EditListing';
 import FavoriteButton from '../components/FavoriteButton';
 import OpenStreetMap from '../components/OpenStreetMap';
 import { EmptyState } from '../components/ui';
@@ -34,12 +36,16 @@ const RealEstateDetail: React.FC<RealEstateDetailProps> = ({ token }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const { findEstateById } = useRealEstate();
+  const { isAdmin } = useUser();
   const [realEstate, setRealEstate] = useState<RealEstate | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [imageIndex, setImageIndex] = useState(0);
   const [areaPrice, setAreaPrice] = useState<AreaPriceComparison | null>(null);
   const [nearbyPlaces, setNearbyPlaces] = useState<NearbyPlace[]>([]);
+  const [editing, setEditing] = useState(false);
+  // bumped after an edit: the area price and nearby places follow the new address, size and price
+  const [revision, setRevision] = useState(0);
 
   useEffect(() => {
     if (id) {
@@ -56,7 +62,7 @@ const RealEstateDetail: React.FC<RealEstateDetailProps> = ({ token }) => {
       .then(setAreaPrice)
       .catch(() => undefined);
     return () => controller.abort();
-  }, [id]);
+  }, [id, revision]);
 
   useEffect(() => {
     setNearbyPlaces([]);
@@ -66,7 +72,7 @@ const RealEstateDetail: React.FC<RealEstateDetailProps> = ({ token }) => {
       .then(setNearbyPlaces)
       .catch(() => undefined);
     return () => controller.abort();
-  }, [id]);
+  }, [id, revision]);
 
   const loadRealEstateDetails = async (estateId: string) => {
     try {
@@ -193,8 +199,30 @@ const RealEstateDetail: React.FC<RealEstateDetailProps> = ({ token }) => {
             </div>
           )}
         </div>
-        <FavoriteButton listingId={realEstate.id} variant="button" />
+        <div className="detail-actions">
+          {isAdmin && (
+            <Button variant="outline-secondary" onClick={() => setEditing(true)}>
+              <Pencil size={14} />
+              Edit
+            </Button>
+          )}
+          <FavoriteButton listingId={realEstate.id} variant="button" />
+        </div>
       </div>
+
+      {isAdmin && (
+        <Modal show={editing} onHide={() => setEditing(false)} size="lg" backdrop="static" centered>
+          <EditListing
+            listing={realEstate}
+            onSaved={corrected => {
+              setRealEstate(corrected);
+              setRevision(current => current + 1);
+              setEditing(false);
+            }}
+            onCancel={() => setEditing(false)}
+          />
+        </Modal>
+      )}
 
       <div className="detail-grid">
         <div style={{ minWidth: 0 }}>

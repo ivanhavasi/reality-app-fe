@@ -16,6 +16,7 @@ export interface Duplicate {
   images: string[];
   provider: string;
   foundAt?: string | null; // unknown for some older ones
+  portalPrice?: number | null;
 }
 
 export interface RealEstate {
@@ -37,6 +38,22 @@ export interface RealEstate {
   provider: string;
   duplicates: Duplicate[];
   createdAt?: string | null;
+  portalPrice?: number | null; // what the portal says, when an admin corrected the price
+  correctedAt?: string | null; // last edited by an admin
+}
+
+// every editable field; without coordinates the backend locates the listing from its address
+export interface ListingCorrection {
+  name: string;
+  description: string | null;
+  price: number;
+  duplicatePrices: number[]; // in the order of RealEstate.duplicates
+  sizeInM2: number;
+  landSizeInM2: number | null;
+  mainCategory: BuildingType;
+  subCategory: string | null;
+  transactionType: TransactionType;
+  locality: Locality;
 }
 
 // slim listing from /api/real-estates/map; always has coordinates
